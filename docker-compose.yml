@@ -1,7 +1,7 @@
 
 services:
   puls-events-api:
-    image: puls-events-rag:latest
+    build: .
     container_name: puls-events-api
 
     ports:
