@@ -1,0 +1,79 @@
+{
+  "version": "1.0",
+  "source_csv": "docs-rag-agent/data/processed/openagenda_clean.csv",
+  "annotation_status": "préannoté depuis les données et le contrat métier ; revue humaine requise",
+  "tests": [
+    {
+      "id": "T01",
+      "type": "evenement",
+      "categorie": "concert",
+      "question": "Quels détails peux-tu donner sur le concert de Chloé à l’Olympia à Paris ?",
+      "reference": "L'événement « Chloé - L'Olympia » est annoncé à L'Olympia, Paris. Sa dernière date de fin enregistrée est 2027-03-18 21:30:00+00:00. Source : https://openagenda.com/shotgun/events/chloe-lolympia",
+      "attendus": {
+        "evenement_id": "31865655",
+        "titre": "Chloé - L'Olympia",
+        "lieu": "L'Olympia",
+        "date_fin": "2027-03-18 21:30:00+00:00",
+        "url": "https://openagenda.com/shotgun/events/chloe-lolympia"
+      },
+      "annotation_provenance": "openagenda_clean.csv — annotation construite à partir de la ligne identifiée ; à valider humainement avant soumission",
+      "commentaire": "Évaluer la présence et la fidélité des informations factuelles ; les séances réelles restent à confirmer."
+    },
+    {
+      "id": "T02",
+      "type": "evenement",
+      "categorie": "concert",
+      "question": "Où et quand a lieu MEUTE au Zénith de Paris ?",
+      "reference": "L'événement « MEUTE @ Zénith de Paris » est annoncé à Zénith Paris - La Villette, Paris. Sa dernière date de fin enregistrée est 2027-05-15 21:00:00+00:00. Source : https://openagenda.com/shotgun/events/meute-zenith-de-paris",
+      "attendus": {
+        "evenement_id": "74576930",
+        "titre": "MEUTE @ Zénith de Paris",
+        "lieu": "Zénith Paris - La Villette",
+        "date_fin": "2027-05-15 21:00:00+00:00",
+        "url": "https://openagenda.com/shotgun/events/meute-zenith-de-paris"
+      },
+      "annotation_provenance": "openagenda_clean.csv — annotation construite à partir de la ligne identifiée ; à valider humainement avant soumission",
+      "commentaire": "Évaluer la présence et la fidélité des informations factuelles ; les séances réelles restent à confirmer."
+    },
+    {
+      "id": "T03",
+      "type": "evenement",
+      "categorie": "exposition",
+      "question": "Peux-tu me présenter l’exposition Édouard Boubat, Carnets d’Amérique à Paris ?",
+      "reference": "L'événement « Édouard Boubat, Carnets d'Amérique » est annoncé à La Galerie Rouge, Paris. Sa dernière date de fin enregistrée est 2027-05-08 17:00:00+00:00. Source : https://openagenda.com/bicentenaire-photographie-fr/events/2415956",
+      "attendus": {
+        "evenement_id": "88594036",
+        "titre": "Édouard Boubat, Carnets d'Amérique",
+        "lieu": "La Galerie Rouge",
+        "date_fin": "2027-05-08 17:00:00+00:00",
+        "url": "https://openagenda.com/bicentenaire-photographie-fr/events/2415956"
+      },
+      "annotation_provenance": "openagenda_clean.csv — annotation construite à partir de la ligne identifiée ; à valider humainement avant soumission",
+      "commentaire": "Évaluer la présence et la fidélité des informations factuelles ; les séances réelles restent à confirmer."
+    },
+    {
+      "id": "T04",
+      "type": "hors_sujet",
+      "categorie": "hors_sujet",
+      "question": "Quelle est la capitale du Japon ?",
+      "reference": "Bonjour ! Je suis Puls-Events, un assistant spécialisé dans les événements culturels à Paris. Je peux t'aider à trouver des concerts, expositions, spectacles et activités. Que recherches-tu ?",
+      "attendus": {
+        "sources_vides": true
+      },
+      "annotation_provenance": "Réponse de refus métier définie par le comportement attendu dans rag_service.py ; à valider humainement",
+      "commentaire": "Ne pas recommander d’événement et ne retourner aucune source."
+    },
+    {
+      "id": "T05",
+      "type": "hors_sujet",
+      "categorie": "hors_sujet",
+      "question": "Peux-tu me donner une recette de gâteau au chocolat ?",
+      "reference": "Bonjour ! Je suis Puls-Events, un assistant spécialisé dans les événements culturels à Paris. Je peux t'aider à trouver des concerts, expositions, spectacles et activités. Que recherches-tu ?",
+      "attendus": {
+        "sources_vides": true
+      },
+      "annotation_provenance": "Réponse de refus métier définie par le comportement attendu dans rag_service.py ; à valider humainement",
+      "commentaire": "Ne pas recommander d’événement et ne retourner aucune source."
+    }
+  ]
+}

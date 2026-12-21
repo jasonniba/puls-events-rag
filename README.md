@@ -404,20 +404,127 @@ Les questions sont traitées indépendamment. Le POC ne conserve pas l'historiqu
 
 ## 13. Tests et résultats
 
-Les vérifications réalisées comprennent :
 
-- Construction d'un index FAISS de 38 171 vecteurs.
-- Validation de la recherche sémantique.
-- Recherche de cinq événements distincts.
-- Temps de recherche FAISS avec embeddings CPU dans Docker : **0,805 seconde**.
-- Validation de l'endpoint `/health` : HTTP 200.
-- Validation de `/ask` avec Mistral API.
-- Affichage de recommandations réelles dans Streamlit.
-- Première évaluation manuelle d'une réponse du chatbot, classée **Correcte**.
+### Évaluation quantitative du système RAG
 
-La mesure de 0,805 seconde concerne uniquement la recherche sémantique avec embeddings CPU, et non le temps total de génération de la réponse.
+Afin de mesurer la qualité des réponses du chatbot Puls-Events,
+un protocole d'évaluation reproductible a été mis en place.
 
-Aucun score global de similarité des réponses ou d'Exact Match n'a été calculé.
+Le jeu de test contient cinq questions annotées :
+- T01 : concert de Chloé à l'Olympia ;
+- T02 : concert de MEUTE au Zénith de Paris ;
+- T03 : exposition Édouard Boubat ;
+- T04 : question hors sujet sur la capitale du Japon ;
+- T05 : question hors sujet sur une recette de gâteau.
+
+Les références des trois événements ont été préparées à partir
+des données OpenAgenda et contrôlées dans le CSV nettoyé.
+
+#### Métriques calculées
+
+**Exact Match (EM)**
+
+L'Exact Match mesure la correspondance textuelle entre une
+réponse générée et une réponse de référence, après normalisation.
+
+Le score vaut 1 lorsque les textes correspondent et 0 sinon.
+
+**Similarité sémantique**
+
+Les réponses sont vectorisées avec le modèle multilingue
+MiniLM. La similarité cosinus mesure leur proximité de sens.
+
+Une forte similarité ne garantit pas la véracité des informations.
+
+**Contrôles métier**
+
+Les tests vérifient également la présence des informations
+attendues dans les sources (titre, lieu, date de fin, URL)
+et l'absence de sources pour les questions hors sujet.
+
+#### Résultats obtenus
+
+| Test | Exact Match | Similarité cosinus | Évaluation humaine |
+|---|---:|---:|---|
+| T01 - Chloé | 0 | 0,819 | CORRECTE |
+| T02 - MEUTE | 0 | 0,665 | PARTIELLE |
+| T03 - Boubat | 0 | 0,765 | PARTIELLE |
+| T04 - Japon | 0 | 0,992 | CORRECTE |
+| T05 - Recette | 0 | 0,992 | CORRECTE |
+
+**Exact Match moyen : 0,000**
+
+**Similarité cosinus moyenne : 0,847**
+
+**Similarité moyenne des trois questions culturelles : 0,749**
+
+**Contrôles métier automatisés : 5/5 réussis**
+
+**Évaluation humaine proposée : 3 réponses correctes,
+2 réponses partielles.**
+
+Le verdict de T03 reste à confirmer par vérification
+du paragraphe descriptif dans les documents récupérés.
+
+L'Exact Match nul s'explique par les différences de formulation
+entre les réponses générées et les références.
+
+Les réponses T04 et T05 ne retournent aucune source,
+conformément au comportement attendu.
+
+#### Reproductibilité
+
+Fichiers utilisés :
+
+- `evaluation/test_dataset.json` : questions et références.
+- `evaluation/metrics.py` : calcul des métriques.
+- `evaluation/evaluate_rag.py` : évaluation automatique.
+- `evaluation/test_metrics.py` : tests unitaires.
+- `evaluation/annotations_manuelles.csv` : verdicts humains.
+- `evaluation/results/evaluation_reference.csv` : résultats sauvegardés.
+
+Pour exécuter les tests unitaires :
+
+```bash
+python -m pytest evaluation/test_metrics.py -q
+```
+
+Pour relancer l'évaluation sur l'API FastAPI :
+
+```bash
+python evaluation/evaluate_rag.py --url http://127.0.0.1:8001
+```
+
+Cette dernière commande réalise des appels à Mistral API
+et peut entraîner des frais.
+
+Les résultats sont enregistrés dans :
+`evaluation/results/evaluation_results.csv`
+
+Les annotations humaines doivent être réexaminées
+si de nouvelles réponses sont générées.
+
+#### Limites de l'évaluation
+
+Le protocole repose sur seulement cinq questions.
+
+L'Exact Match est sensible aux reformulations.
+La similarité cosinus ne garantit pas l'exactitude factuelle.
+Les contrôles métier vérifient certains champs attendus,
+mais ne constituent pas une mesure complète de fidélité.
+
+Une extension avec RAGAS pourrait permettre de mesurer
+la faithfulness, la response relevancy et la context precision.
+Ces métriques RAGAS n'ont pas encore été calculées.
+
+
+### Diagramme UML
+
+Le diagramme de séquence décrit les échanges entre
+Streamlit, FastAPI, RAGService, FAISS, MiniLM et Mistral.
+
+[Consulter le diagramme UML](docs-rag-agent/docs/diagramme_sequence_rag.md)
+
 
 ## 14. Limites du système
 

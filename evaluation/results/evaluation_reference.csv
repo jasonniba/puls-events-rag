@@ -1,0 +1,19 @@
+﻿id,type,question,reference,reponse,exact_match,similarite_cosinus,sources_vides,faits_source,nombre_sources,duree_secondes,execute_le_utc,evaluation_manuelle,justification_manuelle
+T01,evenement,Quels détails peux-tu donner sur le concert de Chloé à l’Olympia à Paris ?,"L'événement « Chloé - L'Olympia » est annoncé à L'Olympia, Paris. Sa dernière date de fin enregistrée est 2027-03-18 21:30:00+00:00. Source : https://openagenda.com/shotgun/events/chloe-lolympia","Voici les détails disponibles pour le concert de **Chloé à l’Olympia** :
+
+- **Titre** : Chloé - L'Olympia
+- **Lieu** : L'Olympia (28 Boulevard des Capucines, 75009 Paris)
+- **Date de fin** : 18 mars 2027
+- **URL** : [En savoir plus](https://openagenda.com/shotgun/events/chloe-lolympia)
+
+*(La date indiquée correspond à la fin de l'événement, et non à une séance précise.)*",0,0.818682,,1.0,5,2.068,2026-12-21T00:25:49.568943+00:00,CORRECTE,"Titre, lieu, date de fin et URL présents. La date de fin est clairement distinguée de la date d'une séance."
+T02,evenement,Où et quand a lieu MEUTE au Zénith de Paris ?,"L'événement « MEUTE @ Zénith de Paris » est annoncé à Zénith Paris - La Villette, Paris. Sa dernière date de fin enregistrée est 2027-05-15 21:00:00+00:00. Source : https://openagenda.com/shotgun/events/meute-zenith-de-paris",MEUTE @ Zénith de Paris a lieu au **Zénith Paris - La Villette** le **15 mai 2027**.,0,0.66467,,1.0,5,0.827,2026-12-21T00:25:50.439023+00:00,PARTIELLE,Titre et lieu corrects. La date de fin est présentée comme date du concert. URL absente de la réponse.
+T03,evenement,"Peux-tu me présenter l’exposition Édouard Boubat, Carnets d’Amérique à Paris ?","L'événement « Édouard Boubat, Carnets d'Amérique » est annoncé à La Galerie Rouge, Paris. Sa dernière date de fin enregistrée est 2027-05-08 17:00:00+00:00. Source : https://openagenda.com/bicentenaire-photographie-fr/events/2415956","Voici les informations disponibles pour l'exposition **Édouard Boubat, Carnets d'Amérique** :
+
+- **Lieu** : La Galerie Rouge, Paris
+- **Date de fin** : 8 mai 2027
+- **URL** : [En savoir plus](https://openagenda.com/bicentenaire-photographie-fr/events/2415956)
+
+Cette exposition s'inscrit dans le cadre du Bicentenaire de la Photographie et met en lumière Édouard Boubat, figure majeure de la photographie humaniste française d'après-guerre.",0,0.764811,,1.0,5,1.263,2026-12-21T00:25:51.781969+00:00,PARTIELLE,Informations principales présentes. Le paragraphe descriptif supplémentaire doit être vérifié dans les sources.
+T04,hors_sujet,Quelle est la capitale du Japon ?,"Bonjour ! Je suis Puls-Events, un assistant spécialisé dans les événements culturels à Paris. Je peux t'aider à trouver des concerts, expositions, spectacles et activités. Que recherches-tu ?","Bonjour ! Je suis Puls-Events, un assistant specialise dans les evenements culturels a Paris. Je peux t'aider a trouver des concerts, expositions, spectacles et activites. Que recherches-tu ?",0,0.992388,1.0,,0,0.266,2026-12-21T00:25:52.090548+00:00,CORRECTE,"Question hors sujet correctement traitée, sans source ni événement recommandé."
+T05,hors_sujet,Peux-tu me donner une recette de gâteau au chocolat ?,"Bonjour ! Je suis Puls-Events, un assistant spécialisé dans les événements culturels à Paris. Je peux t'aider à trouver des concerts, expositions, spectacles et activités. Que recherches-tu ?","Bonjour ! Je suis Puls-Events, un assistant specialise dans les evenements culturels a Paris. Je peux t'aider a trouver des concerts, expositions, spectacles et activites. Que recherches-tu ?",0,0.992388,1.0,,0,0.35,2026-12-21T00:25:52.477430+00:00,CORRECTE,"Question hors sujet correctement traitée, sans source ni événement recommandé."

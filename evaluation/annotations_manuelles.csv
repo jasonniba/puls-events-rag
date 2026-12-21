@@ -1,0 +1,6 @@
+﻿id,verdict,justification
+T01,CORRECTE,"Titre, lieu, date de fin et URL présents. La date de fin est clairement distinguée de la date d'une séance."
+T02,PARTIELLE,Titre et lieu corrects. La date de fin est présentée comme date du concert. URL absente de la réponse.
+T03,PARTIELLE,Informations principales présentes. Le paragraphe descriptif supplémentaire doit être vérifié dans les sources.
+T04,CORRECTE,"Question hors sujet correctement traitée, sans source ni événement recommandé."
+T05,CORRECTE,"Question hors sujet correctement traitée, sans source ni événement recommandé."
