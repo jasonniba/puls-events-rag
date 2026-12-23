@@ -1,0 +1,6 @@
+﻿id,verdict,justification
+T01,CORRECTE,"Titre, lieu, date de fin et URL présents. La date de fin est clairement distinguée de la date d'une séance."
+T02,CORRECTE,Le lieu et la date du 15 mai 2027 sont confirmés par les champs de début et de fin OpenAgenda. La réponse répond à la question Où et quand. Le lien ne figurait pas dans le texte de cette exécution.
+T03,CORRECTE,"Titre, lieu et date confirmés. Les informations sur le Bicentenaire de la Photographie et la photographie humaniste figurent dans la description OpenAgenda."
+T04,CORRECTE,"Question hors sujet correctement traitée, sans source ni événement recommandé."
+T05,CORRECTE,"Question hors sujet correctement traitée, sans source ni événement recommandé."

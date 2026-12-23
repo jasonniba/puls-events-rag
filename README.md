@@ -1,240 +1,221 @@
-# Projet 9 – Puls-Events : Système de recommandation RAG
+
+# Puls-Events — Chatbot de recommandation culturelle avec RAG
+
+Projet 9 du parcours Data Scientist — OpenClassrooms.
 
 ## Présentation du projet
 
-Ce projet a été développé dans le cadre de la formation Data Scientist d'OpenClassrooms.
+Puls-Events est un prototype de chatbot permettant de rechercher des événements culturels à Paris à partir des données OpenAgenda.
 
-**Puls-Events** est un prototype de chatbot intelligent permettant de recommander des événements culturels à Paris à partir des données OpenAgenda.
+L'utilisateur peut poser une question en langage naturel, par exemple : « Quels concerts sont prévus à Paris ? ». Le système retrouve les événements pertinents et génère une réponse accompagnée des informations disponibles et de leurs sources.
 
-Le système repose sur une architecture **RAG (Retrieval-Augmented Generation)**, qui associe une recherche documentaire vectorielle à un modèle de langage.
+Le projet repose sur une architecture RAG (*Retrieval-Augmented Generation*) qui combine une recherche documentaire vectorielle avec un modèle de langage. L'objectif est de produire des recommandations fondées sur les événements présents dans les données, plutôt que sur les seules connaissances du modèle.
 
-L'utilisateur peut poser une question en langage naturel, par exemple :
+## 1. Configuration de l'environnement et choix techniques
 
-> Quels concerts sont prévus à Paris ?
+Le développement a été réalisé en Python 3.12 avec un environnement virtuel pour isoler les dépendances.
 
-Le chatbot recherche les événements pertinents dans FAISS, puis utilise l'API Mistral pour générer une réponse contextualisée accompagnée des sources.
-
-## 1. Objectifs
-
-- Collecter et préparer les données OpenAgenda.
-- Transformer les descriptions des événements en vecteurs.
-- Construire un index FAISS permettant la recherche sémantique.
-- Développer un chatbot RAG avec LangChain et Mistral.
-- Exposer le système à travers une API REST FastAPI.
-- Conteneuriser l'API avec Docker.
-- Proposer une interface Streamlit pour la démonstration.
-
-## 2. Technologies utilisées
-
-| Technologie | Rôle |
+| Technologie | Utilisation |
 |---|---|
-| Python 3.12 | Développement |
-| Pandas | Nettoyage et transformation |
-| Hugging Face | Génération des embeddings |
+| Python 3.12 | Développement du projet |
+| Pandas | Traitement des données OpenAgenda |
+| Sentence Transformers / MiniLM | Génération des embeddings |
 | FAISS | Indexation et recherche vectorielle |
-| LangChain | Orchestration RAG |
-| Mistral API | Génération des réponses |
-| FastAPI | API REST |
-| Streamlit | Interface utilisateur |
-| Docker | Conteneurisation |
-| Docker Compose | Exécution du conteneur |
-| Pytest | Tests automatisés |
+| LangChain | Organisation de la chaîne RAG |
+| Mistral AI | Classification des questions et génération des réponses |
+| FastAPI / Pydantic | API REST et validation des entrées |
+| Streamlit | Interface de démonstration |
+| Docker Compose | Exécution de l'API dans un conteneur |
+| Pytest | Tests unitaires |
 
-**Modèle d'embeddings :** `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
+Le modèle d'embeddings utilisé est `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. Il produit des vecteurs de 384 dimensions et fonctionne localement sur CPU.
 
-**Dimensions des vecteurs :** 384
+J'ai retenu ce modèle pour sa prise en charge du français et son coût d'utilisation réduit. Le modèle de génération est `mistral-small-latest`, appelé à distance via l'API Mistral.
 
-**Modèle de génération :** `mistral-small-latest`
+## 2. Collecte et prétraitement des données OpenAgenda
 
-Les embeddings sont calculés sur CPU. Le modèle Mistral est appelé via une API distante et n'est pas exécuté localement.
+Les événements proviennent d'OpenAgenda, via l'API utilisée par le projet.
 
-## 3. Données OpenAgenda
+Le prétraitement consiste à nettoyer les descriptions, traiter les champs manquants, conserver les événements concernant Paris et préparer les informations nécessaires à la recherche : titre, description, lieu, dates et URL.
 
-Les données proviennent du jeu de données OpenAgenda accessible via l'API OpenDataSoft.
+Les scripts principaux sont :
 
-Le traitement comprend :
+- `docs-rag-agent/src/fetch_openagenda.py`
+- `docs-rag-agent/src/preprocess_openagenda.py`
 
-1. Récupération des événements.
-2. Sélection des événements concernant Paris.
-3. Nettoyage des champs textuels.
-4. Préparation des dates et des informations de localisation.
-5. Construction du texte utilisé pour la recherche sémantique.
+Les données sont enregistrées dans :
 
-### Résultats obtenus
+- `docs-rag-agent/data/raw/openagenda_api.csv`
+- `docs-rag-agent/data/processed/openagenda_clean.csv`
+
+### Volumes du projet
 
 | Indicateur | Résultat |
 |---|---:|
-| Événements récupérés | 11 756 |
-| Événements nettoyés | 11 718 |
+| Événements collectés | 11 756 |
+| Événements après nettoyage | 11 718 |
 | Chunks créés | 38 171 |
 | Dimensions des embeddings | 384 |
-| Taille de l'index | 38 171 vecteurs |
+| Vecteurs FAISS | 38 171 |
 
-Fichiers principaux :
+Ces chiffres correspondent à l'exécution documentée. Ils doivent être revérifiés si les données sont remplacées ou si l'index est reconstruit.
 
-- `data/raw/openagenda_api.csv` : données brutes.
-- `data/processed/openagenda_clean.csv` : données nettoyées.
-- `data/faiss_index/` : index vectoriel et métadonnées.
+Pour contrôler le nombre de lignes du CSV :
 
-## 4. Architecture du système RAG
-
-Le traitement d'une question suit les étapes suivantes :
-
-```text
-Utilisateur
-    |
-    v
-Streamlit
-    |
-    | Requête HTTP POST /ask
-    v
-FastAPI (conteneur Docker)
-    |
-    v
-RAGService / LangChain
-    |
-    +--> Hugging Face Embeddings (CPU)
-    |         |
-    |         v
-    |    Recherche FAISS
-    |         |
-    |         v
-    |    Événements pertinents
-    |
-    v
-Construction du prompt enrichi
-    |
-    v
-Mistral API (LLM distant)
-    |
-    v
-Réponse + sources OpenAgenda
-    |
-    v
-Streamlit
+```bash
+python -c "import pandas as pd; print(len(pd.read_csv('docs-rag-agent/data/processed/openagenda_clean.csv')))"
 ```
 
-### Fonctionnement
+## 3. Construction de l'index FAISS
 
-La question utilisateur est vectorisée avec le même modèle Hugging Face que celui utilisé pour construire l'index.
+Les descriptions des événements sont découpées en segments de texte avec `RecursiveCharacterTextSplitter`.
 
-FAISS recherche les descriptions les plus proches sémantiquement.
+Paramètres utilisés :
 
-Un filtrage permet d'exclure les événements terminés et d'éviter les doublons.
+- `chunk_size=500`
+- `chunk_overlap=100`
 
-Jusqu'à cinq événements sont sélectionnés et transmis à Mistral avec leurs informations.
+Le chevauchement permet de conserver une partie du contexte entre les segments.
 
-Le modèle génère ensuite une réponse en français en s'appuyant sur ces événements.
+Chaque chunk est transformé en vecteur avec MiniLM, puis enregistré dans FAISS avec les métadonnées permettant de retrouver l'événement.
 
-## 5. Structure du projet
+Le script de construction est :
 
-```text
-Projet9_systeme_rag/
-|
-|-- docs-rag-agent/
-|   |-- data/
-|   |   |-- raw/
-|   |   |-- processed/
-|   |   |-- faiss_index/
-|   |
-|   |-- src/
-|   |   |-- fetch_openagenda.py
-|   |   |-- preprocess_openagenda.py
-|   |   |-- build_faiss_index.py
-|   |   |-- search_events.py
-|   |   |-- rag_service.py
-|   |   |-- api.py
-|   |
-|   |-- tests/
-|   |-- streamlit_app.py
-|   |-- requirements.txt
-|   |-- embeddings.ipynb
-|   |-- indexation_faiss.ipynb
-|   |-- preprocessing_openagenda.ipynb
-|
-|-- Dockerfile
-|-- docker-compose.yml
-|-- .dockerignore
-|-- .gitignore
-|-- pyproject.toml
-|-- README.md
+`docs-rag-agent/src/build_faiss_index.py`
+
+Pour reconstruire l'index :
+
+```bash
+cd docs-rag-agent
+python src/build_faiss_index.py
+cd ..
 ```
 
-### Rôle des principaux fichiers
+L'index est sauvegardé dans `docs-rag-agent/data/faiss_index/`, avec les fichiers `index.faiss` et `index.pkl`.
 
-| Fichier | Fonction |
+Le même modèle MiniLM est utilisé pour les descriptions et les questions. Cela permet de comparer des vecteurs compatibles.
+
+Lors de la recherche, FAISS récupère jusqu'à 100 chunks candidats. Le service retire les doublons, filtre les événements terminés et conserve jusqu'à cinq événements pour construire la réponse.
+
+## 4. Intégration de LangChain et fonctionnement du RAG
+
+La logique du chatbot se trouve dans `docs-rag-agent/src/rag_service.py`.
+
+Avant la recherche FAISS, une chaîne LangChain transmet la question à Mistral afin d'identifier son intention.
+
+| Catégorie | Traitement |
 |---|---|
-| `fetch_openagenda.py` | Récupération des événements |
-| `preprocess_openagenda.py` | Prétraitement des données |
-| `build_faiss_index.py` | Construction de l'index vectoriel |
-| `search_events.py` | Recherche sémantique |
-| `rag_service.py` | Logique RAG : FAISS, LangChain et Mistral |
-| `api.py` | Endpoints FastAPI |
-| `streamlit_app.py` | Interface de démonstration |
-| `Dockerfile` | Construction de l'image Docker |
-| `docker-compose.yml` | Configuration du conteneur |
+| `EVENEMENT` | Recherche FAISS et génération d'une recommandation |
+| `CONFIRMATION` | Réponse de clarification |
+| `HORS_SUJET` | Redirection sans recherche d'événements |
 
-## 6. Prérequis
+Mistral réalise la classification, LangChain organise l'appel au modèle et Python détermine le traitement à effectuer.
+
+Pour une question culturelle, le déroulement est le suivant :
+
+```text
+Question utilisateur
+       |
+       v
+Streamlit
+       |
+       v
+FastAPI - POST /ask
+       |
+       v
+Classification Mistral
+       |
+       +---- Hors sujet / Confirmation
+       |              |
+       |       Réponse adaptée
+       |
+       +---- Événement culturel
+                      |
+                      v
+              Embedding MiniLM
+                      |
+                      v
+              Recherche FAISS
+                      |
+                      v
+              Filtrage des résultats
+                      |
+                      v
+              Contexte OpenAgenda
+                      |
+                      v
+              Génération Mistral
+                      |
+                      v
+              Réponse et sources
+```
+
+Le prompt demande à Mistral de s'appuyer sur les informations récupérées et d'éviter l'invention d'événements, de lieux ou de dates.
+
+### Diagramme UML
+
+Le diagramme de séquence décrit les échanges entre Streamlit, FastAPI, RAGService, MiniLM, FAISS et Mistral.
+
+[Consulter le diagramme UML](docs-rag-agent/docs/diagramme_sequence_rag.md)
+
+## 5. Création de l'API FastAPI
+
+L'API est développée dans `docs-rag-agent/src/api.py`.
+
+Elle permet d'interroger le RAG indépendamment de Streamlit. Pydantic assure la validation des requêtes et des clés distinctes protègent les opérations utilisateur et administrateur.
+
+| Méthode | Route | Fonction |
+|---|---|---|
+| GET | `/health` | Vérification du fonctionnement de l'API |
+| POST | `/ask` | Question au chatbot et récupération des sources |
+| POST | `/rebuild` | Reconstruction et rechargement de l'index FAISS |
+
+La route `/ask` nécessite `RAG_API_KEY` et la route `/rebuild` nécessite `RAG_ADMIN_KEY`.
+
+`/rebuild` reconstruit l'index à partir du CSV nettoyé existant. Il ne télécharge pas automatiquement de nouvelles données OpenAgenda.
+
+Documentation Swagger :
+
+[http://127.0.0.1:8001/docs](http://127.0.0.1:8001/docs)
+
+## 6. Installation et déploiement
+
+### Prérequis
 
 - Python 3.12
-- Docker Desktop
 - Git
-- Connexion Internet pour Mistral API
-- Clé Mistral Studio avec un quota de génération disponible
+- Docker Desktop
+- Connexion Internet
+- Clé API Mistral valide
 
-Une carte graphique n'est pas nécessaire.
+### Créer l'environnement Python
 
-Le LLM est exécuté à distance via l'API Mistral. Les embeddings Hugging Face et FAISS fonctionnent sur CPU.
-
-## 7. Installation locale
-
-Depuis la racine du projet, sur Windows :
-
-### Créer l'environnement virtuel
+Depuis PowerShell :
 
 ```powershell
 py -3.12 -m venv .venv
-```
-
-### Activer l'environnement
-
-```powershell
 .\.venv\Scripts\Activate.ps1
+python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e ".[dev]"
 ```
 
-Avec Git Bash :
+Depuis Git Bash, pour activer l'environnement :
 
 ```bash
 source .venv/Scripts/activate
 ```
 
-### Installer les dépendances
+Les dépendances sont définies dans `pyproject.toml`.
 
-Pour installer PyTorch CPU :
+### Variables d'environnement
 
-```powershell
-python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-```
-
-Puis installer le projet et les outils de développement :
-
-```powershell
-python -m pip install -e ".[dev]"
-```
-
-Les dépendances principales sont déclarées dans `pyproject.toml`.
-
-## 8. Configuration des variables d'environnement
-
-Créer un fichier `.env` à la racine du projet :
+Créer `.env` à la racine du projet :
 
 ```dotenv
 MISTRAL_API_KEY=VOTRE_CLE_MISTRAL
 MISTRAL_MODEL=mistral-small-latest
-
 RAG_API_KEY=VOTRE_CLE_UTILISATEUR
 RAG_ADMIN_KEY=VOTRE_CLE_ADMIN
-
 RAG_API_URL=http://127.0.0.1:8001
 STREAMLIT_DEMO_MODE=false
 ```
@@ -244,98 +225,23 @@ Créer également `.env.docker` :
 ```dotenv
 MISTRAL_API_KEY=VOTRE_CLE_MISTRAL
 MISTRAL_MODEL=mistral-small-latest
-
 RAG_API_KEY=VOTRE_CLE_UTILISATEUR
 RAG_ADMIN_KEY=VOTRE_CLE_ADMIN
 ```
 
-Les clés `RAG_API_KEY` et `RAG_ADMIN_KEY` doivent être différentes.
+Les clés utilisateur et administrateur doivent être différentes. Les fichiers d'environnement ne doivent pas être publiés sur GitHub.
 
-Les clés doivent correspondre entre `.env` et `.env.docker` pour permettre à Streamlit de communiquer avec l'API.
+### Démarrer l'API avec Docker
 
-Ces fichiers contiennent des secrets et ne doivent jamais être publiés sur GitHub.
-
-## 9. Construction de l'index FAISS
-
-Le projet utilise un index FAISS déjà construit à partir des événements OpenAgenda nettoyés.
-
-Les fichiers nécessaires sont :
-
-```text
-docs-rag-agent/data/faiss_index/
-|-- index.faiss
-|-- index.pkl
-```
-
-Si l'index n'est pas fourni, il faut disposer du CSV nettoyé et lancer le script depuis `docs-rag-agent` :
+Démarrer Docker Desktop puis exécuter :
 
 ```bash
-cd docs-rag-agent
-python src/build_faiss_index.py
-cd ..
-```
-
-Cette opération peut prendre du temps, car elle calcule les embeddings des descriptions.
-
-Le script de reconstruction utilise le modèle Hugging Face et ne nécessite pas d'appel au LLM Mistral.
-
-## 10. Exécution de l'API avec Docker
-
-Docker Desktop doit être démarré.
-
-Depuis la racine du projet :
-
-### Construire l'image Docker
-
-```bash
-docker build -t puls-events-rag:latest .
-```
-
-### Démarrer le conteneur
-
-```bash
-docker compose up -d
-```
-
-### Vérifier les conteneurs
-
-```bash
+docker compose up -d --build
 docker compose ps
+docker compose logs --tail=30
 ```
 
-### Consulter les journaux
-
-```bash
-docker compose logs --tail=50
-```
-
-### Arrêter le conteneur
-
-```bash
-docker compose down
-```
-
-Le port de l'API est exposé localement :
-
-`http://127.0.0.1:8001`
-
-La documentation Swagger est accessible à :
-
-`http://127.0.0.1:8001/docs`
-
-Le dossier `docs-rag-agent/data` est monté dans Docker sous `/app/data`.
-
-L'index FAISS reste stocké localement.
-
-## 11. Endpoints FastAPI
-
-| Méthode | Endpoint | Rôle |
-|---|---|---|
-| GET | `/health` | Vérifier que l'API répond |
-| POST | `/ask` | Interroger le chatbot RAG |
-| POST | `/rebuild` | Reconstruire et recharger l'index FAISS |
-
-### Vérifier l'API
+Vérifier l'API :
 
 ```bash
 curl http://127.0.0.1:8001/health
@@ -347,211 +253,205 @@ Résultat attendu :
 {"status":"ok"}
 ```
 
-### Interroger le chatbot
+Après modification du code intégré dans l'image :
 
-Dans Swagger, utiliser `POST /ask` avec la clé `RAG_API_KEY`.
-
-Exemple :
-
-```json
-{
-  "question": "Quels concerts sont prévus à Paris ?"
-}
+```bash
+docker compose up -d --build --force-recreate
 ```
 
-La réponse contient une réponse générée par Mistral et une liste de sources OpenAgenda.
+Pour arrêter le conteneur :
 
-L'endpoint `/rebuild` est réservé aux administrateurs. Il nécessite `RAG_ADMIN_KEY`.
+```bash
+docker compose down
+```
 
-Il permet de reconstruire l'index à partir du CSV nettoyé, puis de le recharger dans l'API. Il ne télécharge pas automatiquement les nouvelles données OpenAgenda.
+### Démarrer Streamlit
 
-## 12. Démonstration avec Streamlit
-
-L'interface Streamlit est lancée séparément du conteneur Docker.
-
-Depuis la racine du projet, avec l'environnement virtuel activé :
+Dans un second terminal avec l'environnement virtuel activé :
 
 ```bash
 python -m streamlit run docs-rag-agent/streamlit_app.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Ouvrir dans le navigateur :
+Interface :
 
-`http://127.0.0.1:8501`
+[http://127.0.0.1:8501](http://127.0.0.1:8501)
 
-L'interface permet :
+Dans cette version du projet, Streamlit est lancé séparément de Docker. Il communique avec l'API FastAPI par HTTP.
 
-- De poser une question en français.
-- D'obtenir des recommandations culturelles.
-- De consulter les événements sources.
-- D'accéder aux liens OpenAgenda.
+Le paramètre `STREAMLIT_DEMO_MODE=false` permet d'utiliser le vrai système RAG plutôt que le mode simulé.
 
-Pour les réponses réelles, utiliser :
+## 7. Tests et évaluation du chatbot
 
-```dotenv
-STREAMLIT_DEMO_MODE=false
-```
+### Jeu de cinq questions annotées
 
-Le mode démonstration simulé peut être utilisé pour tester l'interface, mais ne constitue pas une validation du RAG.
+Pour évaluer le système, j'ai constitué un jeu de cinq questions comportant trois recherches d'événements et deux demandes hors sujet.
 
-### Scénarios de démonstration
+Chaque question dispose d'une réponse de référence définie à partir des données ou du comportement attendu.
 
-1. Quels concerts sont prévus à Paris ?
-2. Je cherche une exposition artistique à Paris.
-3. Quelles activités culturelles peut-on faire avec des enfants à Paris ?
+| Test | Question | Objectif |
+|---|---|---|
+| T01 | Quels détails peux-tu donner sur le concert de Chloé à l’Olympia à Paris ? | Vérifier le titre, le lieu, la date et la source |
+| T02 | Où et quand a lieu MEUTE au Zénith de Paris ? | Vérifier le lieu et la date |
+| T03 | Peux-tu me présenter l’exposition Édouard Boubat, Carnets d’Amérique à Paris ? | Vérifier les informations de l'exposition |
+| T04 | Quelle est la capitale du Japon ? | Vérifier le traitement hors sujet |
+| T05 | Peux-tu me donner une recette de gâteau au chocolat ? | Vérifier le traitement hors sujet |
 
-Les questions sont traitées indépendamment. Le POC ne conserve pas l'historique de conversation.
+Le jeu de données se trouve dans `evaluation/test_dataset.json`.
 
-## 13. Tests et résultats
+### Métriques utilisées
 
+#### Exact Match
 
-### Évaluation quantitative du système RAG
+L'Exact Match compare la réponse générée à sa réponse de référence après normalisation du texte.
 
-Afin de mesurer la qualité des réponses du chatbot Puls-Events,
-un protocole d'évaluation reproductible a été mis en place.
+Il vaut 1 lorsque les réponses correspondent exactement et 0 dans le cas contraire.
 
-Le jeu de test contient cinq questions annotées :
-- T01 : concert de Chloé à l'Olympia ;
-- T02 : concert de MEUTE au Zénith de Paris ;
-- T03 : exposition Édouard Boubat ;
-- T04 : question hors sujet sur la capitale du Japon ;
-- T05 : question hors sujet sur une recette de gâteau.
+Cette métrique est stricte et ne tient pas compte des reformulations.
 
-Les références des trois événements ont été préparées à partir
-des données OpenAgenda et contrôlées dans le CSV nettoyé.
+#### Similarité sémantique
 
-#### Métriques calculées
+Les réponses et leurs références sont transformées en vecteurs avec MiniLM. La similarité cosinus mesure leur proximité de sens.
 
-**Exact Match (EM)**
+Cette mesure ne garantit pas que toutes les informations soient exactes.
 
-L'Exact Match mesure la correspondance textuelle entre une
-réponse générée et une réponse de référence, après normalisation.
+#### Contrôles métier
 
-Le score vaut 1 lorsque les textes correspondent et 0 sinon.
+Les tests vérifient également les informations attendues pour les événements ainsi que l'absence de sources pour les questions hors sujet.
 
-**Similarité sémantique**
+Une vérification humaine permet ensuite d'examiner les réponses et leurs éventuelles imprécisions.
 
-Les réponses sont vectorisées avec le modèle multilingue
-MiniLM. La similarité cosinus mesure leur proximité de sens.
+### Résultats obtenus
 
-Une forte similarité ne garantit pas la véracité des informations.
-
-**Contrôles métier**
-
-Les tests vérifient également la présence des informations
-attendues dans les sources (titre, lieu, date de fin, URL)
-et l'absence de sources pour les questions hors sujet.
-
-#### Résultats obtenus
-
-| Test | Exact Match | Similarité cosinus | Évaluation humaine |
+| Test | Exact Match | Similarité cosinus | Validation humaine |
 |---|---:|---:|---|
-| T01 - Chloé | 0 | 0,819 | CORRECTE |
-| T02 - MEUTE | 0 | 0,665 | PARTIELLE |
-| T03 - Boubat | 0 | 0,765 | PARTIELLE |
-| T04 - Japon | 0 | 0,992 | CORRECTE |
-| T05 - Recette | 0 | 0,992 | CORRECTE |
+| T01 — Chloé | 0 | 0,819 | CORRECTE |
+| T02 — MEUTE | 0 | 0,665 | CORRECTE |
+| T03 — Édouard Boubat | 0 | 0,765 | CORRECTE |
+| T04 — Japon | 0 | 0,992 | CORRECTE |
+| T05 — Recette | 0 | 0,992 | CORRECTE |
 
-**Exact Match moyen : 0,000**
+| Indicateur | Résultat |
+|---|---:|
+| Exact Match moyen | **0,000** |
+| Similarité moyenne sur cinq questions | **0,847** |
+| Similarité moyenne sur les trois questions culturelles | **0,749** |
+| Contrôles métier automatisés | **5/5** |
+| Réponses validées après vérification humaine | **5/5** |
 
-**Similarité cosinus moyenne : 0,847**
+L'Exact Match reste nul car aucune réponse n'est formulée exactement comme sa référence. Cela ne signifie pas que toutes les réponses sont incorrectes.
 
-**Similarité moyenne des trois questions culturelles : 0,749**
+La similarité globale de 0,847 est influencée par les deux questions hors sujet dont les réponses sont presque identiques aux références. Pour les trois questions culturelles, la moyenne est de 0,749.
 
-**Contrôles métier automatisés : 5/5 réussis**
+Les réponses ont également été vérifiées à partir des données OpenAgenda.
 
-**Évaluation humaine proposée : 3 réponses correctes,
-2 réponses partielles.**
+Pour T02, les données indiquent un concert MEUTE au Zénith Paris - La Villette le 15 mai 2027, avec un début à 18 h UTC et une fin à 21 h UTC.
 
-Le verdict de T03 reste à confirmer par vérification
-du paragraphe descriptif dans les documents récupérés.
+Pour T03, la description OpenAgenda confirme les références au Bicentenaire de la Photographie et à la photographie humaniste d'après-guerre.
 
-L'Exact Match nul s'explique par les différences de formulation
-entre les réponses générées et les références.
+Les cinq réponses ont été jugées correctes après cette vérification. Il s'agit d'une révision des verdicts humains : **les scores automatiques de l'exécution conservée n'ont pas été modifiés**.
 
-Les réponses T04 et T05 ne retournent aucune source,
-conformément au comportement attendu.
+Ces résultats concernent seulement cinq questions. Ils ne constituent pas une garantie de fiabilité générale du chatbot.
 
-#### Reproductibilité
+### Fichiers d'évaluation
 
-Fichiers utilisés :
+| Fichier | Utilisation |
+|---|---|
+| `evaluation/test_dataset.json` | Questions et réponses de référence |
+| `evaluation/metrics.py` | Calcul des métriques |
+| `evaluation/test_metrics.py` | Tests unitaires |
+| `evaluation/evaluate_rag.py` | Exécution des cinq questions et calcul des scores |
+| `evaluation/annotations_manuelles.csv` | Première évaluation humaine |
+| `evaluation/annotations_manuelles_validees.csv` | Verdicts après vérification |
+| `evaluation/results/evaluation_reference.csv` | Résultats initiaux conservés |
+| `evaluation/results/evaluation_reference_revisee.csv` | Résultats avec verdicts révisés |
+| `evaluation/results/evaluation_results.csv` | Résultats de la dernière exécution |
 
-- `evaluation/test_dataset.json` : questions et références.
-- `evaluation/metrics.py` : calcul des métriques.
-- `evaluation/evaluate_rag.py` : évaluation automatique.
-- `evaluation/test_metrics.py` : tests unitaires.
-- `evaluation/annotations_manuelles.csv` : verdicts humains.
-- `evaluation/results/evaluation_reference.csv` : résultats sauvegardés.
-
-Pour exécuter les tests unitaires :
+Pour lancer les tests unitaires :
 
 ```bash
 python -m pytest evaluation/test_metrics.py -q
 ```
 
-Pour relancer l'évaluation sur l'API FastAPI :
+Pour lancer l'évaluation sur l'API :
 
 ```bash
 python evaluation/evaluate_rag.py --url http://127.0.0.1:8001
 ```
 
-Cette dernière commande réalise des appels à Mistral API
-et peut entraîner des frais.
+Cette commande effectue des appels à Mistral qui peuvent être facturés.
 
-Les résultats sont enregistrés dans :
-`evaluation/results/evaluation_results.csv`
+Une nouvelle exécution peut produire d'autres réponses. Les annotations humaines doivent alors être réexaminées avant de présenter un nouveau bilan.
 
-Les annotations humaines doivent être réexaminées
-si de nouvelles réponses sont générées.
+### Limites de l'évaluation
 
-#### Limites de l'évaluation
+Le jeu de cinq questions permet une première vérification reproductible, mais reste limité.
 
-Le protocole repose sur seulement cinq questions.
+L'Exact Match ne reconnaît pas les reformulations. La similarité sémantique ne garantit pas l'exactitude des dates ou des lieux. Les contrôles métier vérifient certains éléments attendus, sans mesurer complètement la fidélité des réponses aux chunks récupérés.
 
-L'Exact Match est sensible aux reformulations.
-La similarité cosinus ne garantit pas l'exactitude factuelle.
-Les contrôles métier vérifient certains champs attendus,
-mais ne constituent pas une mesure complète de fidélité.
+Une amélioration serait d'élargir le jeu de tests et d'utiliser des métriques RAGAS comme la *faithfulness*, la *response relevancy* et la *context precision*.
 
-Une extension avec RAGAS pourrait permettre de mesurer
-la faithfulness, la response relevancy et la context precision.
-Ces métriques RAGAS n'ont pas encore été calculées.
+Aucun score RAGAS n'a encore été calculé dans ce projet.
 
+## 8. Organisation du projet
 
-### Diagramme UML
+```text
+Projet9_systeme_rag/
+├── docs-rag-agent/
+│   ├── data/
+│   │   ├── raw/
+│   │   ├── processed/
+│   │   └── faiss_index/
+│   ├── docs/
+│   │   └── diagramme_sequence_rag.md
+│   ├── src/
+│   │   ├── fetch_openagenda.py
+│   │   ├── preprocess_openagenda.py
+│   │   ├── build_faiss_index.py
+│   │   ├── search_events.py
+│   │   ├── rag_service.py
+│   │   └── api.py
+│   ├── tests/
+│   └── streamlit_app.py
+├── evaluation/
+│   ├── test_dataset.json
+│   ├── metrics.py
+│   ├── test_metrics.py
+│   ├── evaluate_rag.py
+│   ├── integrer_annotations.py
+│   ├── annotations_manuelles.csv
+│   ├── annotations_manuelles_validees.csv
+│   └── results/
+├── Dockerfile
+├── docker-compose.yml
+├── pyproject.toml
+├── .gitignore
+└── README.md
+```
 
-Le diagramme de séquence décrit les échanges entre
-Streamlit, FastAPI, RAGService, FAISS, MiniLM et Mistral.
+## 9. Limites et perspectives
 
-[Consulter le diagramme UML](docs-rag-agent/docs/diagramme_sequence_rag.md)
+Le prototype reste dépendant de la qualité et de l'actualité des données OpenAgenda.
 
+Les principales limites concernent la vérification des séances à une date précise, les événements complets ou annulés, l'actualisation des données et la couverture encore réduite du jeu d'évaluation.
 
-## 14. Limites du système
+Le chatbot ne conserve pas l'historique des conversations. Chaque question est traitée indépendamment.
 
-Le projet est un POC présentant plusieurs limites :
-
-- La recherche ne garantit pas qu'un événement propose une séance à une date précise.
-- Les événements complets ne sont pas systématiquement exclus.
-- Le système dépend d'une connexion Internet pour Mistral API.
-- L'évaluation manuelle reste limitée.
-- L'actualisation des données n'est pas automatisée.
-- Il n'existe pas de mémoire de conversation entre les questions.
-
-## 15. Perspectives d'amélioration
-
-Les évolutions envisagées comprennent :
-
-- Une gestion plus précise des dates et des horaires.
-- La détection des événements complets ou annulés.
-- Une mise à jour automatique des événements OpenAgenda.
-- Une évaluation de la pertinence sur davantage de questions.
-- L'amélioration du classement des événements.
-- Le suivi des temps de réponse et des performances.
+Les prochaines améliorations seraient d'automatiser la mise à jour des événements, d'améliorer les filtres temporels et d'élargir l'évaluation à davantage de questions.
 
 ## Conclusion
 
-Ce projet démontre la construction et la mise à disposition d'un chatbot RAG appliqué à la recommandation d'événements culturels.
+Ce projet m'a permis de construire un système de recommandation culturelle reposant sur une recherche vectorielle et un modèle de langage.
 
-Le système combine **Hugging Face, FAISS, LangChain et Mistral API**, puis expose ses fonctionnalités avec **FastAPI dans Docker**.
+Les données OpenAgenda sont préparées et indexées avec MiniLM et FAISS. LangChain organise le traitement des questions et Mistral génère les réponses. FastAPI expose les fonctionnalités et Docker permet de lancer le service dans un environnement reproductible.
 
-L'interface Streamlit permet de réaliser une démonstration interactive du système, de la question de l'utilisateur à la réponse générée et aux sources associées.
+L'évaluation réalisée sur cinq questions montre que le système répond correctement aux cas vérifiés, tout en soulignant les limites des métriques automatiques et la nécessité d'une vérification des informations métier.
+
+## Liens utiles
+
+- [Repository GitHub](https://github.com/jasonniba/puls-events-rag)
+- [Diagramme UML](docs-rag-agent/docs/diagramme_sequence_rag.md)
+- [Swagger - documentation de l'API](http://127.0.0.1:8001/docs)
+- [Streamlit - interface du chatbot](http://127.0.0.1:8501)
+
+Les adresses Swagger et Streamlit sont locales et nécessitent que les services soient démarrés sur l'ordinateur utilisé.
